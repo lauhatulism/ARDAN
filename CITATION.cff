@@ -9,7 +9,7 @@ authors:
 repository-code: "https://github.com/lauhatulism/ARDAN"
 url: "https://github.com/lauhatulism/ARDAN"
 license: MIT
-abstract: "A developmental editor's toolkit for writing fiction with AI, without losing your own voice."
+abstract: "ARDAN (Author Rhythm, Draft, Adversarial Notes) is a fiction-writing and developmental-editing skill toolkit for writing with AI without losing your own voice. It is not a machine-learning framework."
 keywords:
   - fiction
   - writing
