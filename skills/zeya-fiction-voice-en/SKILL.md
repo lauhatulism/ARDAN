@@ -1,6 +1,7 @@
 ---
 name: zeya-fiction-voice-en
 description: "Use when planning, writing, or editing this author's fiction, in English or Indonesian. Work scene by scene, hold style with the author's own paragraphs, and at the end take a hard run at a polished draft (logic, flat stretches, pace that suddenly slackens). Cuts are allowed only as parallel versions, never by overwriting the source. Do not use this skill to write a full story in one pass."
+version: 1.0.0
 ---
 
 # Fiction voice (owned by the author)
