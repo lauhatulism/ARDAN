@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use or adapt ARDAN, please credit it like this."
+title: "ARDAN"
+type: software
+authors:
+  - name: Lauhatulism
+    alias: Lauhatulism
+    website: "https://github.com/lauhatulism"
+repository-code: "https://github.com/lauhatulism/ARDAN"
+url: "https://github.com/lauhatulism/ARDAN"
+license: MIT
+abstract: "A developmental editor's toolkit for writing fiction with AI, without losing your own voice."
+keywords:
+  - fiction
+  - writing
+  - editing
+  - claude
+  - skill
+  - ardan

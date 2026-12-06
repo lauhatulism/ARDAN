@@ -1,0 +1,28 @@
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Local Claude Code / agent state
+.claude/
+
+# Dependencies and virtualenvs
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Temp and logs
+*.tmp
+*.log
+.cache/
+tmp/
+temp/
