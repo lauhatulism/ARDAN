@@ -78,6 +78,7 @@ def check_skills() -> list[str]:
         return []
 
     names: list[str] = []
+    # Published skills only. templates/ is not under skills/ and is checked separately.
     skill_dirs = sorted(p for p in skills_root.iterdir() if p.is_dir() and not p.name.startswith("."))
     if not skill_dirs:
         error("skills/: no skill folders found")
@@ -96,6 +97,8 @@ def check_skills() -> list[str]:
             error(f"{rel}: frontmatter is missing name")
         if not description:
             error(f"{rel}: frontmatter is missing description")
+        if not fields.get("version", "").strip():
+            error(f"{rel}: frontmatter is missing version")
         if name and name != skill_dir.name:
             error(
                 f"{rel}: frontmatter name {name!r} does not match folder name {skill_dir.name!r}"
@@ -127,6 +130,8 @@ def check_manifests(skill_names: list[str]) -> None:
         if not isinstance(plugin_name, str) or not plugin_name.strip():
             error(".claude-plugin/plugin.json: missing name")
             plugin_name = None
+        if not str(plugin.get("version", "")).strip():
+            error(".claude-plugin/plugin.json: missing version")
         author = plugin.get("author")
         if not isinstance(author, dict) or not str(author.get("name", "")).strip():
             error(".claude-plugin/plugin.json: missing author.name")
@@ -196,13 +201,19 @@ def check_manifests(skill_names: list[str]) -> None:
 
 def check_dash_punctuation() -> None:
     """Fail if prose files use em dash (U+2014) or en dash (U+2013). ASCII hyphens are fine."""
-    targets: list[Path] = [ROOT / "README.md"]
+    targets: list[Path] = [ROOT / "README.md", ROOT / "CITATION.cff"]
     skills_root = ROOT / "skills"
     examples_root = ROOT / "examples"
+    templates_root = ROOT / "templates"
+    github_root = ROOT / ".github"
     if skills_root.is_dir():
         targets.extend(sorted(skills_root.rglob("SKILL.md")))
     if examples_root.is_dir():
         targets.extend(sorted(p for p in examples_root.glob("*.md") if p.is_file()))
+    if templates_root.is_dir():
+        targets.extend(sorted(templates_root.rglob("*.md")))
+    if github_root.is_dir():
+        targets.extend(sorted(github_root.rglob("*.yml")))
     for path in targets:
         if not path.is_file():
             error(f"{path.relative_to(ROOT)}: file not found")
@@ -213,9 +224,135 @@ def check_dash_punctuation() -> None:
                 error(f"{rel}:{lineno}: contains em-dash or en-dash punctuation")
 
 
+
+# Numbered ## headings differ by language; compare by section number.
+SECTION_HEADING_MAP = {
+    "1": ("Owned Constraints", "Owned Constraints"),
+    "2": ("Anchor gaya", "Style anchors"),
+    "3": ("Alur kerja per adegan", "Scene-by-scene workflow"),
+    "4": ("Adegan Intim 18+", "Intimate scenes 18+"),
+    "5": ("Mode Adversarial Editor", "Adversarial editor mode"),
+    "6": ("Anti-slop yang dipertahankan", "Anti-slop kept in place"),
+    "7": ("Versi paralel A, B, C, dst.", "Parallel versions A, B, C, and so on"),
+    "8": ("English mode", "English mode"),
+    "9": ("Larangan", "Prohibitions"),
+}
+
+ID_SKILL = ROOT / "skills" / "zeya-fiction-voice" / "SKILL.md"
+EN_SKILL = ROOT / "skills" / "zeya-fiction-voice-en" / "SKILL.md"
+TEMPLATE_SKILL = ROOT / "templates" / "author-voice-template" / "SKILL.md"
+
+
+def numbered_sections(path: Path) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if line.startswith("## ") and len(line) > 3 and line[3].isdigit():
+            rest = line[3:]
+            if ". " not in rest:
+                error(f"{path.relative_to(ROOT)}:{lineno}: numbered heading is missing a dot+space")
+                continue
+            number, title = rest.split(". ", 1)
+            if not number.isdigit():
+                error(f"{path.relative_to(ROOT)}:{lineno}: numbered heading is not an integer section")
+                continue
+            if number in found:
+                error(f"{path.relative_to(ROOT)}:{lineno}: duplicate section {number}")
+            found[number] = title.strip()
+    return found
+
+
+def count_anchor_passages(path: Path) -> tuple[int, int]:
+    numbered = 0
+    en_slots = 0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## Anchor ") and ":" in line:
+            numbered += 1
+        elif line.startswith("## EN anchor"):
+            en_slots += 1
+    return numbered, en_slots
+
+
+def check_bilingual_sync() -> None:
+    """Fail if the ID and EN skills drift in version, section map, or anchor count."""
+    if not ID_SKILL.is_file() or not EN_SKILL.is_file():
+        error("bilingual sync: expected skills/zeya-fiction-voice and skills/zeya-fiction-voice-en")
+        return
+    id_fields = parse_frontmatter(ID_SKILL)
+    en_fields = parse_frontmatter(EN_SKILL)
+    id_ver = id_fields.get("version", "").strip()
+    en_ver = en_fields.get("version", "").strip()
+    if id_ver != en_ver or not id_ver:
+        error(
+            f"bilingual sync: skill versions differ or are missing "
+            f"(zeya-fiction-voice={id_ver!r}, zeya-fiction-voice-en={en_ver!r})"
+        )
+
+    id_sections = numbered_sections(ID_SKILL)
+    en_sections = numbered_sections(EN_SKILL)
+    expected_numbers = list(SECTION_HEADING_MAP.keys())
+    if list(id_sections.keys()) != expected_numbers:
+        error(
+            "bilingual sync: zeya-fiction-voice numbered sections are "
+            f"{list(id_sections.keys())}, expected {expected_numbers}"
+        )
+    if list(en_sections.keys()) != expected_numbers:
+        error(
+            "bilingual sync: zeya-fiction-voice-en numbered sections are "
+            f"{list(en_sections.keys())}, expected {expected_numbers}"
+        )
+    for number, (id_title, en_title) in SECTION_HEADING_MAP.items():
+        got_id = id_sections.get(number)
+        got_en = en_sections.get(number)
+        if got_id is not None and got_id != id_title:
+            error(
+                f"bilingual sync: section {number} in zeya-fiction-voice is "
+                f"{got_id!r}, expected {id_title!r}"
+            )
+        if got_en is not None and got_en != en_title:
+            error(
+                f"bilingual sync: section {number} in zeya-fiction-voice-en is "
+                f"{got_en!r}, expected {en_title!r}"
+            )
+
+    id_anchors, id_en_slots = count_anchor_passages(ID_SKILL)
+    en_anchors, en_en_slots = count_anchor_passages(EN_SKILL)
+    if id_anchors != en_anchors:
+        error(
+            f"bilingual sync: anchor passage counts differ "
+            f"(zeya-fiction-voice={id_anchors}, zeya-fiction-voice-en={en_anchors})"
+        )
+    if id_en_slots != en_en_slots:
+        error(
+            f"bilingual sync: EN-anchor slot counts differ "
+            f"(zeya-fiction-voice={id_en_slots}, zeya-fiction-voice-en={en_en_slots})"
+        )
+
+
+def check_author_voice_template() -> None:
+    """The template is a fork skeleton, not a shipped plugin skill."""
+    rel = TEMPLATE_SKILL.relative_to(ROOT)
+    if not TEMPLATE_SKILL.is_file():
+        error(f"{rel}: missing template SKILL.md")
+        return
+    fields = parse_frontmatter(TEMPLATE_SKILL)
+    name = fields.get("name", "").strip()
+    if not name:
+        error(f"{rel}: frontmatter is missing name")
+    elif name != "your-name-fiction-voice":
+        error(f"{rel}: expected placeholder name 'your-name-fiction-voice', got {name!r}")
+    if not fields.get("description", "").strip():
+        error(f"{rel}: frontmatter is missing description")
+    if not fields.get("version", "").strip():
+        error(f"{rel}: frontmatter is missing version")
+    if name == "zeya-fiction-voice" or name == "zeya-fiction-voice-en":
+        error(f"{rel}: template must not use a shipped skill name")
+
+
 def main() -> int:
     skill_names = check_skills()
     check_manifests(skill_names)
+    check_bilingual_sync()
+    check_author_voice_template()
     check_dash_punctuation()
     if ERRORS:
         print("FAIL")
@@ -225,6 +362,7 @@ def main() -> int:
     print("ok")
     print(f"  skills: {', '.join(skill_names)}")
     print("  plugin.json and marketplace.json parse and reference existing skill folders")
+    print("  bilingual sync and author-voice template checks passed")
     return 0
 
 
