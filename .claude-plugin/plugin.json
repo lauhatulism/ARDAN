@@ -1,7 +1,8 @@
 {
   "name": "ardan",
   "displayName": "ARDAN",
-  "description": "A developmental editor's toolkit for writing fiction with AI, without losing your own voice",
+  "version": "1.0.0",
+  "description": "ARDAN (Author Rhythm, Draft, Adversarial Notes) is a fiction-writing and developmental-editing skill toolkit, not a machine-learning framework",
   "author": {
     "name": "Lauhatulism",
     "url": "https://github.com/lauhatulism"
