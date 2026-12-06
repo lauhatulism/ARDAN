@@ -7,6 +7,7 @@
 Use it to write fiction with AI without losing your own voice.
 
 > **18+ notice:** the style anchors include passages from an adult (18+) story.
+> **This isn't a perfect skill, nor some complete "Pro Max" whatever, but it will help you and ease your pain. I mean it. I really do. Just, you know... don't blame me. I'm just selling the knife. That's it.
 
 ## Skills
 
