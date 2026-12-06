@@ -1,6 +1,7 @@
 ---
 name: zeya-fiction-voice
 description: "Pakai saat merancang, menulis, atau menyunting fiksi milik penulis ini, dalam bahasa Indonesia atau Inggris. Kerja per adegan, jangkar gaya dari paragraf aslinya, dan di tahap akhir bantai draf yang sudah dipoles (logika, bagian datar, tempo yang mendadak melambat). Pemotongan boleh, tapi hanya sebagai versi paralel, tidak menimpa naskah asli. Jangan dipakai untuk menulis satu cerita penuh sekali jalan."
+version: 1.0.0
 ---
 
 # Suara fiksi (milik penulis)
